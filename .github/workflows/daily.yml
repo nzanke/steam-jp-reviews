@@ -1,7 +1,8 @@
 name: 毎日の更新
 on:
-  schedule:
-    - cron: '23 18 * * *'   # 日本時間 3:23
+  # 規約の確認が済むまで定時実行は止めている（日本時間 3:23）
+  # schedule:
+  #   - cron: '23 18 * * *'
   workflow_dispatch:
     inputs:
       year: {description: 'さかのぼって埋める年（空なら毎日の更新）', required: false}
