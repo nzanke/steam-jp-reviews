@@ -16,7 +16,8 @@ for Y in years:
         if v: wr[key] = v
     wr = {k: sorted(v, key=lambda x: -x[1]) for k, v in wr.items()}
     out[Y] = (rel, wr)
-used = {str(x[0]) for rel, wr in out.values() for v in [rel, *wr.values()] for x in v}
+SL = json.load(open(P('data', 'sellers.json')))
+used = set(SL['items']) | {k for k, g in G.items() if g.get('c', [0])[0] >= MIN_REL} | {str(x[0]) for rel, wr in out.values() for v in [rel, *wr.values()] for x in v}
 new = [k for k in used if k not in IMG]
 for i in range(0, len(new), 100):
     q = {"ids": [{"appid": int(a)} for a in new[i:i + 100]], "context": {"language": "japanese", "country_code": "JP"}, "data_request": {"include_assets": True}}
@@ -51,5 +52,18 @@ for Y, (rel, wr) in out.items():
     json.dump({'games': games, 'release': [x[:4] for x in rel], 'written': wr}, open(P('docs', 'data', Y + '.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
     json.dump({k: TAG.get(k, []) for k in games}, open(P('docs', 'data', f't-{Y}.json'), 'w'), separators=(',', ':'))
     print(Y, '発売', len(rel), '書かれた月', {k: len(v) for k, v in wr.items()})
+# タイトル検索用：全期間の累計
+al = sorted((k for k, g in G.items() if g.get('c', [0])[0] >= MIN_REL), key=lambda k: -G[k]['c'][0])
+json.dump([[int(k), *G[k]['c'], G[k]['t'], G[k]['n'], d(G[k].get('s') or G[k]['r']), G[k]['e'], IMG.get(k, '')] for k in al], open(P('docs', 'data', 'all.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
+json.dump({k: TAG.get(k, []) for k in al}, open(P('docs', 'data', 't-all.json'), 'w'), separators=(',', ':'))
+# 日本の週間売上順位：年ごと
+wk = sorted(w for w, v in SL['weeks'].items() if v)
+for Y in sorted({w[:4] for w in wk}):
+    W = {w: SL['weeks'][w] for w in wk if w[:4] == Y}; ids = sorted({x[0] for v in W.values() for x in v}); gm = {}
+    for a in ids:
+        k = str(a); n, r, e, t = SL['items'][k]; g = G.get(k, {}); r = g.get('s') or r
+        gm[k] = [n or '（ストアに情報がない作品）', d(r) if r else '', e, IMG.get(k, ''), t]
+    json.dump({'games': gm, 'weeks': W, 'tags': {str(a): TAG.get(str(a), []) for a in ids}}, open(P('docs', 'data', f's-{Y}.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
+json.dump(wk, open(P('docs', 'data', 's-weeks.json'), 'w'), separators=(',', ':'))
 json.dump({'years': years, 'updated': now.strftime('%Y-%m-%d %H:%M')}, open(P('docs', 'data', 'index.json'), 'w'))
 h = open(P('docs', 'index.html')).read(); open(P('docs', 'index.html'), 'w').write(re.sub(r'\?v=\d*', '?v=' + now.strftime('%Y%m%d%H%M'), h))

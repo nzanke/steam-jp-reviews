@@ -32,6 +32,7 @@ jobs:
             [ "${LIMIT:-0}" != 0 ] || { python3 scripts/build.py; bash scripts/push_data.sh; }
           done
         env: {YEAR: '${{ inputs.year }}', LIMIT: '${{ inputs.limit }}'}
+      - run: python3 scripts/sellers.py
       - run: python3 scripts/build.py
       - if: env.LIMIT == '' || env.LIMIT == '0'
         run: |
