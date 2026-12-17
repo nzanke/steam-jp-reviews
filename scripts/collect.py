@@ -7,7 +7,7 @@ import argparse, json, os, subprocess, time, urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 JST = timezone(timedelta(hours=9)); ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-GAMES = os.path.join(ROOT, 'data', 'games.json')
+GAMES = os.path.join(ROOT, 'data', 'games.json'); os.makedirs(os.path.dirname(GAMES), exist_ok=True)
 MIN_TOTAL = 100   # 総レビューがこの件数以上のゲームを対象にする
 MIN_FIRST = 10    # 日本語がこの件数以上なら、遊べるようになった時期を調べる
 MIN_YEAR = 20     # その年の日本語がこの件数以上なら、月別に数える
