@@ -1,6 +1,6 @@
 """Steamの日本語レビュー件数を集める。
   python3 scripts/collect.py            毎日の更新（総レビュー数が変わったゲームだけ数え直す）
-  python3 scripts/collect.py --year 2025  その年の月別件数をさかのぼって埋める
+  python3 scripts/collect.py --year 2025  その年の月別件数だけをさかのぼって埋める（一覧と累計は取り直さない）
   --limit N で試し、--minutes N で時間切れ前に保存して終わる（続きは次回）
 件数の数え方はストアの「日本語のレビュー」と同じ（有料は購入者のみ、無料は全レビュー）。"""
 import argparse, json, os, subprocess, time, urllib.parse
@@ -61,37 +61,37 @@ def run(name, fn, keys):
             if ng > 100 and ng > i * .2: save(); raise SystemExit(name + ' 失敗が多いので中止')
     save(); print(name, '終了', i, '/', len(keys), round(time.time() - t), '秒 失敗', ng, flush=True)
 
-dirty = []
-for a, x in sweep().items():
-    t = x.get('reviews', {}).get('summary_filtered', {}).get('review_count', 0); k = str(a)
-    if t < MIN_TOTAL and k not in G: continue
-    g = G.setdefault(k, {}); r = x.get('release', {}); old = g.get('t')
-    g.update(n=x.get('name', '').strip(), f=int(bool(x.get('is_free'))), r=r.get('original_steam_release_date') or r.get('steam_release_date', 0), e=int(bool(r.get('is_early_access'))))
-    if old != t or 'c' not in g: dirty.append((k, t))
-if A.limit: dirty = dirty[::max(1, len(dirty) // A.limit)][:A.limit]
 changed = []
-def cum(kt):
-    k, t = kt; g = G[k]; c = count(k, g['f'])
-    if not c: return False
-    if c != g.get('c') or 't' not in g: changed.append(k)
-    g['c'] = c; g['t'] = t; return True
-run('累計', cum, dirty)
-def first(k):
-    g = G[k]; s = start(k)
-    if not s: return False
-    g['s'] = s if s < g['r'] - 45 * 86400 else g['r']; return True   # 発売日より45日以上前から感想がある＝早期アクセスなどで先に遊べた
-run('時期', first, [k for k in G if 's' not in G[k] and G[k].get('c', [0])[0] >= MIN_FIRST])
+if not A.year:
+    dirty = []
+    for a, x in sweep().items():
+        t = x.get('reviews', {}).get('summary_filtered', {}).get('review_count', 0); k = str(a)
+        if t < MIN_TOTAL and k not in G: continue
+        g = G.setdefault(k, {}); r = x.get('release', {}); old = g.get('t')
+        g.update(n=x.get('name', '').strip(), f=int(bool(x.get('is_free'))), r=r.get('original_steam_release_date') or r.get('steam_release_date', 0), e=int(bool(r.get('is_early_access'))))
+        if old != t or 'c' not in g: dirty.append((k, t))
+    if A.limit: dirty = dirty[::max(1, len(dirty) // A.limit)][:A.limit]
+    def cum(kt):
+        k, t = kt; g = G[k]; c = count(k, g['f'])
+        if not c: return False
+        if c != g.get('c') or 't' not in g: changed.append(k)
+        g['c'] = c; g['t'] = t; return True
+    run('累計', cum, dirty)
+    def first(k):
+        g = G[k]; s = start(k)
+        if not s: return False
+        g['s'] = s if s < g['r'] - 45 * 86400 else g['r']; return True   # 発売日より45日以上前から感想がある＝早期アクセスなどで先に遊べた
+    run('時期', first, [k for k in G if 's' not in G[k] and G[k].get('c', [0])[0] >= MIN_FIRST])
 
-Y = A.year or now.year
-cs = set(changed)
-need = [k for k in G if G[k].get('c', [0])[0] >= MIN_FIRST and (str(Y) not in G[k].get('y', {}) or (Y == now.year and k in cs))]
-def months(k):
-    g = G[k]; y = g.setdefault('y', {}); m = g.setdefault('m', {})
+def months(k, Y):
+    g = G[k]; y = g.setdefault('y', {}); m = g.setdefault('m', {}); past = Y < now.year
     if g.get('s', 0) >= ts(Y, 13): y[str(Y)] = [0, 0]; return True
+    # ほかの年で累計を使い切っていれば、その年は0件
+    if past and str(Y) not in y and all(str(v) in y for v in range(Y + 1, now.year + 1)) and g['c'][0] <= sum(v[0] for v in y.values()): y[str(Y)] = [0, 0]; return True
     c = count(k, g['f'], ts(Y, 1), ts(Y, 13))
     if not c: return False
-    if c[0] >= MIN_YEAR:
-        last = now.month if Y == now.year else 12
+    if c[0] >= (MIN_YEAR if Y >= 2019 else 8):
+        last = 12 if past else now.month
         for i in range(1, last + 1):
             key = f'{Y}-{i:02d}'
             if key in m and i < last - (now.day <= 3): continue   # 終わった月は数え直さない（月初の3日間だけ前月も）
@@ -100,4 +100,9 @@ def months(k):
             if v is None: return False
             m[key] = v
     y[str(Y)] = c; return True
-run(f'{Y}年の月別', months, need)
+cs = set(changed)
+# 年始の3日間は、前の年の年間と12月も数え直す
+for Y in [A.year] if A.year else [now.year] + ([now.year - 1] if now.month == 1 and now.day <= 3 else []):
+    need = [k for k in G if G[k].get('c', [0])[0] >= MIN_FIRST and (str(Y) not in G[k].get('y', {}) or k in cs)]
+    if A.year and A.limit: need = need[::max(1, len(need) // A.limit)][:A.limit]
+    run(f'{Y}年の月別', lambda k: months(k, Y), need)

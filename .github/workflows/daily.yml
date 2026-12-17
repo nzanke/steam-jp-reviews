@@ -20,10 +20,17 @@ jobs:
       # trigger/collect.txt を書き換えて push すると、その中身（year=2025 や limit=60）で動く。limit 付きは試しなので保存しない
       - run: |
           if [ "$GITHUB_EVENT_NAME" = push ]; then
-            YEAR=$(sed -n 's/^year=\([0-9]*\)$/\1/p' trigger/collect.txt); LIMIT=$(sed -n 's/^limit=\([0-9]*\)$/\1/p' trigger/collect.txt)
+            YEAR=$(sed -n 's/^year=\([0-9-]*\)$/\1/p' trigger/collect.txt); LIMIT=$(sed -n 's/^limit=\([0-9]*\)$/\1/p' trigger/collect.txt)
           fi
           echo "LIMIT=$LIMIT" >> "$GITHUB_ENV"
-          python3 scripts/collect.py --minutes 300 --limit "${LIMIT:-0}" ${YEAR:+--year "$YEAR"}
+          git config user.name nzanke; git config user.email nzanke@users.noreply.github.com
+          if [ -z "$YEAR" ]; then python3 scripts/collect.py --minutes 300 --limit "${LIMIT:-0}"; exit; fi
+          # year=2025 ならその年、year=2025-2010 なら新しい年から順に。1年ごとに保存する
+          for y in $(seq "${YEAR%-*}" -1 "${YEAR#*-}"); do
+            left=$((320 - SECONDS / 60)); [ "$left" -gt 5 ] || { echo "時間切れ。$y 年から続ける"; break; }
+            python3 scripts/collect.py --minutes "$left" --limit "${LIMIT:-0}" --year "$y"
+            [ "${LIMIT:-0}" != 0 ] || { python3 scripts/build.py; bash scripts/push_data.sh; }
+          done
         env: {YEAR: '${{ inputs.year }}', LIMIT: '${{ inputs.limit }}'}
       - run: python3 scripts/build.py
       - if: env.LIMIT == '' || env.LIMIT == '0'

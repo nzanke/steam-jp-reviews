@@ -6,7 +6,7 @@ P = lambda *a: os.path.join(ROOT, *a); G = json.load(open(P('data', 'games.json'
 IMG = json.load(open(P('data', 'images.json'))) if os.path.exists(P('data', 'images.json')) else {}
 MIN_REL, MIN_WR, TOP = 10, 5, 300
 d = lambda t: datetime.fromtimestamp(t, JST).strftime('%Y-%m-%d')
-years = sorted({y for g in G.values() for y in g.get('y', {})}); now = datetime.now(JST); out = {}
+years = sorted({y for g in G.values() for y, v in g.get('y', {}).items() if v[0]} | {d(g['s'])[:4] for g in G.values() if g.get('s') and g.get('c', [0])[0] >= MIN_REL}); now = datetime.now(JST); out = {}
 for Y in years:
     rel = [[int(k), g['c'][0], g['c'][1], g['t'], d(g['s'])] for k, g in G.items() if g.get('c', [0])[0] >= MIN_REL and g.get('s') and d(g['s'])[:4] == Y]
     rel.sort(key=lambda x: -x[1])
