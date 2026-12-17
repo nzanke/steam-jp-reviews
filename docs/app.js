@@ -27,7 +27,7 @@ async function draw(){
   if(q)L=L.filter(x=>D.games[x[1]][0].toLowerCase().includes(q));
   $('table').classList.toggle('w',!rel);document.querySelector('th.a').hidden=!rel;
   $('#list').innerHTML=L.slice(0,shown).map(([r,id,c,p,t])=>{const g=D.games[id];
-    return `<tr><td class="n">${r}</td><td class="t"><a class="g" href="https://store.steampowered.com/app/${id}/" target="_blank" rel="noopener">${g[3]?`<img loading="lazy" alt="" src="${IMG+g[3]}">`:'<i></i>'}<span><b>${esc(g[0])}</b><small>${g[1].replace(/-0?/g,'/')}${g[2]?'　早期アクセス中':''}</small></span></a></td><td class="c">${f(c)}</td><td class="p">${Math.round(p/c*100)}%</td>${rel?`<td class="a">${f(t)}</td>`:''}</tr>`}).join('')||'<tr><td class="empty" colspan="5">該当するゲームはありません</td></tr>';
+    return `<tr><td class="n">${r}</td><td class="t"><a class="g" href="https://store.steampowered.com/app/${id}/" target="_blank" rel="noopener">${g[3]?`<img loading="lazy" alt="" src="${IMG+g[3]}">`:'<i></i>'}<span><b>${esc(g[0])}</b><small>${g[1].replace(/-0?/g,'/')}${g[2]?' <span>早期アクセス中</span>':''}</small></span></a></td><td class="c">${f(c)}</td><td class="p">${Math.round(p/c*100)}%</td>${rel?`<td class="a">${f(t)}</td>`:''}</tr>`}).join('')||'<tr><td class="empty" colspan="5">該当するゲームはありません</td></tr>';
   $('#more').hidden=L.length<=shown}
 (async()=>{idx=await(await fetch('data/index.json?'+Date.now())).json();$('#upd').textContent=idx.updated;
   $('#year').innerHTML=[...idx.years].reverse().map(y=>`<option value="${y}">${y}年</option>`).join('');
