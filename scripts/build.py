@@ -64,6 +64,15 @@ for Y in sorted({w[:4] for w in wk}):
         k = str(a); n, r, e, t = SL['items'][k]; g = G.get(k, {}); r = g.get('s') or r
         gm[k] = [n or '（ストアに情報がない作品）', d(r) if r else '', e, IMG.get(k, ''), t]
     json.dump({'games': gm, 'weeks': W, 'tags': {str(a): TAG.get(str(a), []) for a in ids}}, open(P('docs', 'data', f's-{Y}.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
+# 全ての期間：100位以内に入った週数と最高順位
+tot = {}
+for w in wk:
+    for i, x in enumerate(SL['weeks'][w], 1): v = tot.setdefault(x[0], [0, 999]); v[0] += 1; v[1] = min(v[1], i)
+ls = []
+for a, (n, b) in sorted(tot.items(), key=lambda x: (-x[1][0], x[1][1])):
+    k = str(a); nm, r, e, t = SL['items'][k]; r = G.get(k, {}).get('s') or r; ls.append([a, n, b, nm or '（ストアに情報がない作品）', d(r) if r else '', e, IMG.get(k, ''), t])
+json.dump(ls, open(P('docs', 'data', 's-all.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
+json.dump({str(a): TAG.get(str(a), []) for a in tot}, open(P('docs', 'data', 't-sall.json'), 'w'), separators=(',', ':'))
 json.dump(wk, open(P('docs', 'data', 's-weeks.json'), 'w'), separators=(',', ':'))
 json.dump({'years': years, 'updated': now.strftime('%Y-%m-%d %H:%M')}, open(P('docs', 'data', 'index.json'), 'w'))
 h = open(P('docs', 'index.html')).read(); open(P('docs', 'index.html'), 'w').write(re.sub(r'\?v=\d*', '?v=' + now.strftime('%Y%m%d%H%M'), h))
