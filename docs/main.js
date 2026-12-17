@@ -47,8 +47,8 @@ async function draw(){
   $('#lead').textContent=(sales?`${name}の、日本の週間売上順位`:all?`全期間の日本語レビューの累計`:rel?`${name}に発売されたゲームの、日本語レビューの累計`:`${name}に書かれた日本語レビューの件数`)+`（${f(L.length)}本）`;
   $('#sel').hidden=!S.t.length;$('#sel').innerHTML=S.t.map(t=>`<button class="chip on" data-t="${t}" aria-label="${esc(TN[t])}を外す">${esc(TN[t])}　×</button>`).join('')+'<button class="chip clr" data-t="">すべて外す</button>';
   $('th.a').hidden=!rel;
-  const pc=v=>v>=.1?Math.round(v*100):v>=.001?(v*100).toFixed(1):'0.1未満';
-  $('#list').innerHTML=L.slice(0,shown).map(x=>`<tr><td class="n">${x.r}</td><td class="t"><a class="g" href="https://store.steampowered.com/app/${x.id}/" target="_blank" rel="noopener">${x.g[3]?`<img loading="lazy" alt="" src="${IMG+x.g[3]}">`:'<i></i>'}<span><b>${esc(x.g[0])}</b><small>${x.g[1].replace(/-0?/g,'/')}${x.g[2]?' <span>早期アクセス中</span>':''}${sales&&KIND[x.g[4]]?` <span>${KIND[x.g[4]]}</span>`:''}</small></span></a></td><td class="c">${sales?x.c?x.c+'位':'－':f(x.c)}${rel?`<small>全体の${pc(x.c/x.a)}%</small>`:''}</td><td class="p">${sales?x.p+'週':Math.round(x.p/x.c*100)+'%'}</td>${rel?`<td class="a">${f(x.a)}</td>`:''}</tr>`).join('')||`<tr><td class="empty" colspan="5">${wait?'この年は集計中です':'該当するゲームはありません'}</td></tr>`;
+  const pc=v=>v<.005?'1%未満':Math.round(v*100)+'%';
+  $('#list').innerHTML=L.slice(0,shown).map(x=>`<tr><td class="n">${x.r}</td><td class="t"><a class="g" href="https://store.steampowered.com/app/${x.id}/" target="_blank" rel="noopener">${x.g[3]?`<img loading="lazy" alt="" src="${IMG+x.g[3]}">`:'<i></i>'}<span><b>${esc(x.g[0])}</b><small>${x.g[1].replace(/-0?/g,'/')}${x.g[2]?' <span>早期アクセス中</span>':''}${sales&&KIND[x.g[4]]?` <span>${KIND[x.g[4]]}</span>`:''}</small></span></a></td><td class="c">${sales?x.c?x.c+'位':'－':f(x.c)}${rel?`<small>${pc(x.c/x.a)}</small>`:''}</td><td class="p">${sales?x.p+'週':Math.round(x.p/x.c*100)+'%'}</td>${rel?`<td class="a">${f(x.a)}</td>`:''}</tr>`).join('')||`<tr><td class="empty" colspan="5">${wait?'この年は集計中です':'該当するゲームはありません'}</td></tr>`;
   $('#more').hidden=L.length<=shown;
   if(open)panel(true)}
 // 期間と絞り込みは、同じ1つのパネルを切り替えて使う
