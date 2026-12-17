@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Steam日本語レビュー数ランキング</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=BIZ+UDGothic:wght@400;700&family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=1">
+<script data-goatcounter="https://nzanke.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</head>
+<body>
+<header><div class="in">
+  <h1>Steam日本語レビュー数ランキング</h1>
+  <nav><button data-tab="release">発売時期で見る</button><button data-tab="written">書かれた時期で見る</button></nav>
+</div></header>
+<main class="in">
+  <div class="bar">
+    <button id="prev" aria-label="前の期間">‹</button>
+    <select id="year" aria-label="年"></select>
+    <select id="month" aria-label="月"></select>
+    <button id="next" aria-label="次の期間">›</button>
+    <input id="q" type="search" placeholder="タイトルで探す" aria-label="タイトルで探す">
+  </div>
+  <p id="lead"></p>
+  <table><thead><tr><th class="n">順位</th><th class="t">タイトル</th><th class="c">日本語<br>レビュー</th><th class="p">好評率</th><th class="a">全言語</th></tr></thead><tbody id="list"></tbody></table>
+  <button id="more" hidden>続きを表示</button>
+  <section>
+    <h2>数え方</h2>
+    <ul>
+      <li>件数は、Steamのストアに出る「日本語のレビュー」と同じ数え方です。有料ゲームはSteamで購入した人のレビューだけ、無料ゲームは全レビューを数えます。</li>
+      <li>「発売時期で見る」は、その年・月に発売されたゲームを、現在までの累計で並べます。早期アクセスは、売り始めた時期を発売とします。</li>
+      <li>「書かれた時期で見る」は、その年・月に書かれたレビューの件数で並べます。発売時期は問いません。後から削除されたレビューは入りません。</li>
+      <li>対象は、日本のストアに表示され、全言語のレビューが100件以上あるゲームです。</li>
+    </ul>
+    <p>毎日更新　最終更新：<span id="upd"></span></p>
+  </section>
+</main>
+<script src="app.js?v=1"></script>
+</body>
+</html>

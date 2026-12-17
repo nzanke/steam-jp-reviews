@@ -1,0 +1,31 @@
+name: 毎日の更新
+on:
+  schedule:
+    - cron: '23 18 * * *'   # 日本時間 3:23
+  workflow_dispatch:
+    inputs:
+      year: {description: 'さかのぼって埋める年（空なら毎日の更新）', required: false}
+      limit: {description: '試しの件数（空なら全件）', required: false}
+  push:
+    paths: ['trigger/collect.txt']
+permissions: {contents: write}
+concurrency: {group: collect}
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      # trigger/collect.txt を書き換えて push すると、その中身（year=2025 や limit=60）で動く。limit 付きは試しなので保存しない
+      - run: |
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            YEAR=$(sed -n 's/^year=\([0-9]*\)$/\1/p' trigger/collect.txt); LIMIT=$(sed -n 's/^limit=\([0-9]*\)$/\1/p' trigger/collect.txt)
+          fi
+          echo "LIMIT=$LIMIT" >> "$GITHUB_ENV"
+          python3 scripts/collect.py --minutes 300 --limit "${LIMIT:-0}" ${YEAR:+--year "$YEAR"}
+        env: {YEAR: '${{ inputs.year }}', LIMIT: '${{ inputs.limit }}'}
+      - run: python3 scripts/build.py
+      - if: env.LIMIT == '' || env.LIMIT == '0'
+        run: |
+          git config user.name nzanke; git config user.email nzanke@users.noreply.github.com
+          git add data docs && git diff --cached --quiet || { git commit -qm "データ更新"; git pull -q --rebase && git push -q; }
